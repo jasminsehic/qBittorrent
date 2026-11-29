@@ -33,6 +33,10 @@
 #include <cstdlib>
 #include <memory>
 
+#if defined(Q_OS_WIN) && defined(QBT_HANG_DIAGNOSTICS) && !defined(DISABLE_GUI)
+#include "hangwatchdog.h"
+#endif
+
 #ifdef Q_OS_UNIX
 #include <sys/resource.h>
 #endif
@@ -320,7 +324,22 @@ int main(int argc, char *argv[])
 
         registerSignalHandlers();
 
+#if defined(Q_OS_WIN) && defined(QBT_HANG_DIAGNOSTICS) && !defined(DISABLE_GUI)
+        HangWatchdog hangWatchdog;
+        QTimer heartbeatTimer;
+        QObject::connect(&heartbeatTimer, &QTimer::timeout, &heartbeatTimer, [&hangWatchdog]
+        {
+            hangWatchdog.heartbeat();
+        });
+        heartbeatTimer.start(1000);
+        hangWatchdog.start();
+        const int exitCode = app->exec();
+        heartbeatTimer.stop();
+        hangWatchdog.stop();
+        return exitCode;
+#else
         return app->exec();
+#endif
     }
     catch (const CommandLineParameterError &er)
     {
