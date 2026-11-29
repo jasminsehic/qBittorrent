@@ -42,7 +42,11 @@
 #include "base/utils/fs.h"
 
 const QString LOG_FILENAME = u"qbittorrent.log"_s;
+#ifdef QBT_HANG_DIAGNOSTICS
+const std::chrono::seconds FLUSH_INTERVAL {1};
+#else
 const std::chrono::seconds FLUSH_INTERVAL {2};
+#endif
 
 FileLogger::FileLogger(const Path &path, const bool backup
         , const int maxSize, const bool deleteOld, const int age
@@ -145,10 +149,6 @@ void FileLogger::addLogMessage(const Log::Msg &msg)
     }
 
     stream << QDateTime::fromSecsSinceEpoch(msg.timestamp).toString(Qt::ISODate) << QStringView(u" - ") << msg.message << QChar(u'\n');
-#ifdef QBT_HANG_DIAGNOSTICS
-    if (msg.message.startsWith(u"LIBTORRENT_SESSION "))
-        m_logFile.flush();
-#endif
 
     if (m_backup && (m_logFile.size() >= m_maxSize))
     {
