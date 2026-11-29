@@ -65,6 +65,11 @@ target_link_libraries(qbt_app PRIVATE
     qbt_base
 )
 
+if (WIN32 AND HANG_DIAGNOSTICS)
+    target_sources(qbt_app PRIVATE hangwatchdog.h hangwatchdog.cpp)
+    target_link_libraries(qbt_app PRIVATE dbghelp)
+endif()
+
 set_target_properties(qbt_app PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}")
 if (GUI)
     set_target_properties(qbt_app PROPERTIES OUTPUT_NAME qbittorrent)
