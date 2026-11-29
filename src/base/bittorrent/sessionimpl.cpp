@@ -1982,7 +1982,10 @@ lt::settings_pack SessionImpl::loadLTSettings() const
         | lt::alert::port_mapping_notification
         | lt::alert::status_notification
         | lt::alert::storage_notification
-        | lt::alert::tracker_notification;
+        | lt::alert::tracker_notification
+#ifdef QBT_HANG_DIAGNOSTICS
+        | lt::alert::session_log_notification
+#endif
     settingsPack.set_int(lt::settings_pack::alert_mask, alertMask);
 
     settingsPack.set_int(lt::settings_pack::connection_speed, connectionSpeed());
@@ -6136,6 +6139,14 @@ void SessionImpl::handleAlert(lt::alert *alert)
     {
         switch (alert->type())
         {
+#ifdef QBT_HANG_DIAGNOSTICS
+        case lt::log_alert::alert_type:
+        {
+            const auto *const logAlert = static_cast<const lt::log_alert *>(alert);
+            LogMsg(u"LIBTORRENT_SESSION "_s + QString::fromUtf8(logAlert->log_message()), Log::INFO);
+            break;
+        }
+#endif
 #ifdef QBT_USES_LIBTORRENT2
         case lt::file_prio_alert::alert_type:
             handleFilePrioAlert(static_cast<const lt::file_prio_alert *>(alert));
