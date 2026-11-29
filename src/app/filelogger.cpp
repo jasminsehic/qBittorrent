@@ -145,6 +145,10 @@ void FileLogger::addLogMessage(const Log::Msg &msg)
     }
 
     stream << QDateTime::fromSecsSinceEpoch(msg.timestamp).toString(Qt::ISODate) << QStringView(u" - ") << msg.message << QChar(u'\n');
+#ifdef QBT_HANG_DIAGNOSTICS
+    if (msg.message.startsWith(u"LIBTORRENT_SESSION "))
+        m_logFile.flush();
+#endif
 
     if (m_backup && (m_logFile.size() >= m_maxSize))
     {
