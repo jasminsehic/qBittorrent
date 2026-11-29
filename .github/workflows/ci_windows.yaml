@@ -123,7 +123,7 @@ jobs:
         run: |
           git init "${{ env.libtorrent_path }}"
           git -C "${{ env.libtorrent_path }}" remote add origin https://github.com/jasminsehic/libtorrent.git
-          git -C "${{ env.libtorrent_path }}" fetch --depth 1 origin 27ca1a5ec1a99c17b62ba2ff15d3544506ac6504
+          git -C "${{ env.libtorrent_path }}" fetch --depth 1 origin 185a2e684416a3a092ac2ad5635ced40397b345b
           git -C "${{ env.libtorrent_path }}" checkout --detach FETCH_HEAD
           git -C "${{ env.libtorrent_path }}" submodule update --init --recursive
           cd ${{ env.libtorrent_path }}
