@@ -127,7 +127,11 @@ namespace
 
     const int MIN_FILELOG_SIZE = 1024; // 1KiB
     const int MAX_FILELOG_SIZE = 1000 * 1024 * 1024; // 1000MiB
+    #ifdef QBT_HANG_DIAGNOSTICS
+    const int DEFAULT_FILELOG_SIZE = 128 * 1024 * 1024; // 128MiB
+#else
     const int DEFAULT_FILELOG_SIZE = 65 * 1024; // 65KiB
+#endif
 
 #ifndef DISABLE_GUI
     const int PIXMAP_CACHE_SIZE = 64 * 1024 * 1024;  // 64MiB
@@ -518,7 +522,11 @@ void Application::setFileLoggerDeleteOld(const bool value)
 int Application::fileLoggerMaxSize() const
 {
     const int val = m_storeFileLoggerMaxSize.get(DEFAULT_FILELOG_SIZE);
+#ifdef QBT_HANG_DIAGNOSTICS
+    return std::clamp(std::max(val, DEFAULT_FILELOG_SIZE), MIN_FILELOG_SIZE, MAX_FILELOG_SIZE);
+#else
     return std::clamp(val, MIN_FILELOG_SIZE, MAX_FILELOG_SIZE);
+#endif
 }
 
 void Application::setFileLoggerMaxSize(const int bytes)
