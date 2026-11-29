@@ -11,8 +11,6 @@
 #include <QDir>
 #include <QString>
 
-using namespace std::chrono_literals;
-
 namespace
 {
     constexpr std::uint64_t HANG_TIMEOUT_MS = 30000;
