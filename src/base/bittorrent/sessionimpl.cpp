@@ -1986,6 +1986,7 @@ lt::settings_pack SessionImpl::loadLTSettings() const
 #ifdef QBT_HANG_DIAGNOSTICS
         | lt::alert::session_log_notification
 #endif
+        ;
     settingsPack.set_int(lt::settings_pack::alert_mask, alertMask);
 
     settingsPack.set_int(lt::settings_pack::connection_speed, connectionSpeed());
