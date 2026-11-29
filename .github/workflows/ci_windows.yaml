@@ -125,6 +125,8 @@ jobs:
           git -C "${{ env.libtorrent_path }}" remote add origin https://github.com/jasminsehic/libtorrent.git
           git -C "${{ env.libtorrent_path }}" fetch --depth 1 origin 48cef69d58b080b819b2e5075b17b18c7a6893d0
           git -C "${{ env.libtorrent_path }}" checkout --detach FETCH_HEAD
+          git -C "${{ env.libtorrent_path }}" config -f .gitmodules submodule.deps/libdatachannel.url https://github.com/jasminsehic/libdatachannel.git
+          git -C "${{ env.libtorrent_path }}" submodule sync --recursive
           git -C "${{ env.libtorrent_path }}" submodule update --init --recursive
           cd ${{ env.libtorrent_path }}
           $env:CFLAGS+=" /guard:cf"
