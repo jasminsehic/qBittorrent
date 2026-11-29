@@ -48,12 +48,17 @@
 #include "base/types.h"
 #include "cmdoptions.h"
 
+#ifdef QBT_HANG_DIAGNOSTICS
+#include "hangwatchdog.h"
+#endif
+
 #ifndef DISABLE_GUI
 #include "gui/interfaces/iguiapplication.h"
 #endif
 
 class ApplicationInstanceManager;
 class FileLogger;
+class QTimer;
 
 namespace BitTorrent
 {
@@ -204,6 +209,10 @@ private:
 
     // FileLog
     QPointer<FileLogger> m_fileLogger;
+#ifdef QBT_HANG_DIAGNOSTICS
+    HangWatchdog m_hangWatchdog;
+    QTimer *m_hangHeartbeatTimer = nullptr;
+#endif
 
     SettingValue<QString> m_storeInstanceName;
     SettingValue<bool> m_storeFileLoggerEnabled;
