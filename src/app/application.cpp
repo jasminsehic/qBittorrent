@@ -49,6 +49,7 @@
 #include <QLibraryInfo>
 #include <QMetaObject>
 #include <QProcess>
+#include <QTimer>
 
 #ifndef DISABLE_GUI
 #include <QAbstractButton>
@@ -390,6 +391,13 @@ Application::Application(int &argc, char **argv)
         SettingValue<int> port {u"BitTorrent/Session/Port"_s};
         port = m_commandLineArgs.torrentingPort;
     }
+
+#ifdef QBT_HANG_DIAGNOSTICS
+    m_hangWatchdog.start();
+    m_hangHeartbeatTimer = new QTimer(this);
+    connect(m_hangHeartbeatTimer, &QTimer::timeout, this, [this]() { m_hangWatchdog.heartbeat(); });
+    m_hangHeartbeatTimer->start(1000);
+#endif
 }
 
 Application::~Application()
