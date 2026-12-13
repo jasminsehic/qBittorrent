@@ -10,7 +10,6 @@ concurrency:
 
 jobs:
   ci:
-    if: github.ref != 'refs/heads/integration/webtorrent-usrsctp-pr14'
     name: Build (${{ matrix.libtorrent.version }}, ${{ matrix.qbt_gui }}, ${{ matrix.qt_version }})
     runs-on: ubuntu-latest
     permissions:
@@ -22,18 +21,27 @@ jobs:
       matrix:
         libtorrent:
           - version: "2.1.3"
+            repository: "jasminsehic/libtorrent"
+            ref: "d913787935da7cac25c1ddf1bebb48bb8af07752"
+            webtorrent: "ON"
             boost_major_version: "1"
             boost_minor_version: "77"
             boost_patch_version: "0"
             boost_sha256: "5347464af5b14ac54bb945dc68f1dd7c56f0dad7262816b956138fc53bcc0131"
             libt_build_flags: ""
           - version: "2.0.16"
+            repository: "arvidn/libtorrent"
+            ref: "v2.0.16"
+            webtorrent: "OFF"
             boost_major_version: "1"
             boost_minor_version: "77"
             boost_patch_version: "0"
             boost_sha256: "5347464af5b14ac54bb945dc68f1dd7c56f0dad7262816b956138fc53bcc0131"
             libt_build_flags: ""
           - version: "1.2.20"
+            repository: "arvidn/libtorrent"
+            ref: "v1.2.20"
+            webtorrent: "OFF"
             boost_major_version: "1"
             boost_minor_version: "77"
             boost_patch_version: "0"
@@ -100,12 +108,10 @@ jobs:
 
       - name: Install libtorrent
         run: |
-          git clone \
-            --branch v${{ matrix.libtorrent.version }} \
-            --depth 1 \
-            --recurse-submodules \
-            https://github.com/arvidn/libtorrent.git \
-            ${{ env.libtorrent_path }}
+          git clone --no-checkout https://github.com/${{ matrix.libtorrent.repository }}.git ${{ env.libtorrent_path }}
+          git -C ${{ env.libtorrent_path }} fetch --no-tags origin ${{ matrix.libtorrent.ref }}
+          git -C ${{ env.libtorrent_path }} checkout --detach FETCH_HEAD
+          git -C ${{ env.libtorrent_path }} submodule update --init --recursive
           cd ${{ env.libtorrent_path }}
           CFLAGS="$CFLAGS ${{ env.harden_flags }}" \
           CXXFLAGS="$CXXFLAGS ${{ env.harden_flags }}" \
@@ -118,6 +124,7 @@ jobs:
             -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \
             -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \
             -Ddeprecated-functions=OFF \
+            -Dwebtorrent=${{ matrix.libtorrent.webtorrent }} \
             ${{ matrix.libtorrent.libt_build_flags }}
           cmake --build build
           sudo cmake --install build
@@ -226,116 +233,3 @@ jobs:
         with:
           name: qBittorrent-CI_Ubuntu-x64_${{ matrix.qbt_gui }}_libtorrent-${{ matrix.libtorrent.version }}_Qt-${{ matrix.qt_version }}
           path: upload
-
-  integration:
-    if: github.ref == 'refs/heads/integration/webtorrent-usrsctp-pr14'
-    name: Build (WebTorrent integration, ${{ matrix.qbt_gui }})
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        qbt_gui: ["GUI=ON", "GUI=OFF"]
-
-    env:
-      boost_path: "${{ github.workspace }}/../boost"
-      harden_flags: "-D_FORTIFY_SOURCE=3 -D_GLIBCXX_ASSERTIONS"
-      libtorrent_path: "${{ github.workspace }}/../libtorrent"
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
-
-      - name: Install dependencies
-        run: |
-          sudo apt update
-          sudo apt install \\
-            build-essential cmake ninja-build \\
-            libssl-dev zlib1g-dev
-
-      - name: Install boost
-        run: |
-          boost_url="https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.gz"
-          boost_url2="https://sourceforge.net/projects/boost/files/boost/1.77.0/boost_1_77_0.tar.gz"
-          boost_checksum="5347464af5b14ac54bb945dc68f1dd7c56f0dad7262816b956138fc53bcc0131  ${{ runner.temp }}/boost.tar.gz"
-          set +e
-          curl -L -o "${{ runner.temp }}/boost.tar.gz" "$boost_url"
-          echo "$boost_checksum" | sha256sum -c - && \\
-            tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."; _exitCode="$?"
-          if [ "$_exitCode" -ne "0" ]; then
-            curl -L -o "${{ runner.temp }}/boost.tar.gz" "$boost_url2"
-            echo "$boost_checksum" | sha256sum -c - && \\
-              tar -xf "${{ runner.temp }}/boost.tar.gz" -C "${{ github.workspace }}/.."; _exitCode="$?"
-          fi
-          if [ "$_exitCode" -ne "0" ]; then
-            exit "$_exitCode"
-          fi
-          mv "${{ github.workspace }}/.."/boost_* "${{ env.boost_path }}"
-          cd "${{ env.boost_path }}"
-          ./bootstrap.sh
-          ./b2 stage --stagedir=./ --with-headers
-
-      - name: Install Qt
-        uses: jurplel/install-qt-action@b344308e4483fc892e0d27b3cd1b173ebdd95f06 # v4.5.0
-        with:
-          version: "6.6.3"
-          archives: icu qtbase qtdeclarative qtsvg qttools
-          modules: qtimageformats
-          cache: true
-
-      - name: Build pinned libtorrent and dependencies
-        run: |
-          git clone --no-checkout https://github.com/jasminsehic/libtorrent.git "${{ env.libtorrent_path }}"
-          git -C "${{ env.libtorrent_path }}" fetch --no-tags origin d913787935da7cac25c1ddf1bebb48bb8af07752
-          git -C "${{ env.libtorrent_path }}" checkout --detach FETCH_HEAD
-          git -C "${{ env.libtorrent_path }}" submodule update --init --recursive
-          cd "${{ env.libtorrent_path }}"
-          CFLAGS="$CFLAGS ${{ env.harden_flags }}" \\
-          CXXFLAGS="$CXXFLAGS ${{ env.harden_flags }}" \\
-          cmake \\
-            -B build \\
-            -G Ninja \\
-            -DBUILD_SHARED_LIBS=OFF \\
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \\
-            -DCMAKE_CXX_STANDARD=20 \\
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \\
-            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \\
-            -Ddeprecated-functions=OFF \\
-            -Dwebtorrent=ON
-          cmake --build build
-          sudo cmake --install build
-
-      - name: Build qBittorrent
-        run: |
-          CFLAGS="$CFLAGS ${{ env.harden_flags }}" \\
-          CXXFLAGS="$CXXFLAGS ${{ env.harden_flags }} -DQT_FORCE_ASSERTS -Werror" \\
-          LDFLAGS="$LDFLAGS -gz" \\
-          cmake \\
-            -B build \\
-            -G Ninja \\
-            -DCMAKE_BUILD_TYPE=RelWithDebInfo \\
-            -DCMAKE_EXPORT_COMPILE_COMMANDS=ON \\
-            -DBOOST_ROOT="${{ env.boost_path }}/lib/cmake" \\
-            -DCMAKE_INSTALL_PREFIX=/usr \\
-            -DTESTING=ON \\
-            -DVERBOSE_CONFIGURE=ON \\
-            -D${{ matrix.qbt_gui }}
-          cmake --build build --target qbt_update_translations
-          cmake --build build
-          cmake --build build --target check
-          if [ "${{ matrix.qbt_gui }}" = "GUI=ON" ]; then
-            QT_QPA_PLATFORM=offscreen build/qbittorrent -v
-          else
-            build/qbittorrent-nox -v
-          fi
-          DESTDIR=qbittorrent cmake --install build
-
-      - name: Upload integration build
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: qBittorrent-WebTorrent-usrsctp-PR14-${{ matrix.qbt_gui }}
-          path: |
-            qbittorrent/
-            build/compile_commands.json
-            ${{ env.libtorrent_path }}/build/compile_commands.json
