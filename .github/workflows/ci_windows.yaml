@@ -25,18 +25,6 @@ jobs:
             boost_patch_version: "0"
             boost_sha256: "5734305f40a76c30f951c9abd409a45a2a19fb546efe4162119250bbe4d3a463"
             libt_build_flags: ""
-          - version: "2.0.16"
-            boost_major_version: "1"
-            boost_minor_version: "91"
-            boost_patch_version: "0"
-            boost_sha256: "5734305f40a76c30f951c9abd409a45a2a19fb546efe4162119250bbe4d3a463"
-            libt_build_flags: ""
-          - version: "1.2.20"
-            boost_major_version: "1"
-            boost_minor_version: "86"
-            boost_patch_version: "0"
-            boost_sha256: "2575e74ffc3ef1cd0babac2c1ee8bdb5782a0ee672b1912da40e5b4b591ca01f"
-            libt_build_flags: ""
         qt_version: ["6.12.1"]
         config:
         - os: windows-latest
@@ -96,8 +84,7 @@ jobs:
             "openssl:${{ matrix.config.arch }}-windows-static-md-release",
             "zlib:${{ matrix.config.arch }}-windows-static-md-release"
           ${{ env.vcpkg_path }}/vcpkg.exe upgrade `
-            --no-dry-run `
-            --overlay-triplets="${{ env.vcpkg_path }}/triplets_overlay"
+            --no-dry-run `            --overlay-triplets="${{ env.vcpkg_path }}/triplets_overlay"
           ${{ env.vcpkg_path }}/vcpkg.exe install `
             --binarysource="clear;x-gha,readwrite" `
             --clean-after-build `
@@ -142,12 +129,24 @@ jobs:
       - name: Install libtorrent
         run: |
           git clone `
-            --branch v${{ matrix.libtorrent.version }} `
+            --branch soak/usrsctp-0.9.6.0-rc-pr9-thematic `
             --depth 1 `
             --recurse-submodules `
-            https://github.com/arvidn/libtorrent.git `
+            https://github.com/jasminsehic/libtorrent.git `
             ${{ env.libtorrent_path }}
           cd ${{ env.libtorrent_path }}
+          if ((git rev-parse HEAD).Trim() -ne "69047c3424b221d30f819fb4468089269fef1af9")
+          {
+            throw "Unexpected libtorrent soak branch head"
+          }
+          if ((git -C deps/libdatachannel rev-parse HEAD).Trim() -ne "ca5aea2b46d821345bff2931dbe026fc0a95e9ea")
+          {
+            throw "Unexpected libdatachannel soak pin"
+          }
+          if ((git -C deps/libdatachannel/deps/usrsctp rev-parse HEAD).Trim() -ne "7da2cd7da5d41bb807a377ae4a870036925ea21b")
+          {
+            throw "Unexpected usrsctp thematic RC pin"
+          }
           $env:CFLAGS+=" /guard:cf"
           $env:CXXFLAGS+=" /guard:cf"
           $env:LDFLAGS+=" /GUARD:CF"
